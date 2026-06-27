@@ -1,0 +1,38 @@
+# --- Dependencies ---
+# Ignores node_modules in root, backend/, and frontend/
+node_modules/
+
+# --- Build Outputs ---
+# Ignores build/dist folders so you don't commit compiled code
+dist/
+build/
+
+# --- Environment Secrets ---
+# Ignores all .env files (root, backend, and frontend)
+.env
+.env.*
+
+# --- OS Metadata ---
+# Ignore system-specific hidden files
+.DS_Store
+Thumbs.db
+
+# --- Logs ---
+# Ignore npm/yarn debug logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+
+# --- Editor/IDE Settings ---
+# Ignore VS Code settings files
+.vscode/
+
+
+
+
+
+# --- Other Temporary Files ---
+# Ignore temporary files
+tmp/
+temp/
+
