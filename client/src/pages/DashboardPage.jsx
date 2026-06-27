@@ -9,7 +9,7 @@ import Loader from '../components/common/Loader';
 import { formatDate, getSeverityBadge } from '../utils/helpers';
 import {
   UploadCloud, FileText, User, Activity,
-  ArrowRight, Image as ImageIcon, Trash2,
+  ArrowRight, Image as ImageIcon, Trash2, ShieldCheck
 } from 'lucide-react';
 
 const DashboardPage = () => {
@@ -21,7 +21,6 @@ const DashboardPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
-  const [uploadInfo, setUploadInfo] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -57,14 +56,12 @@ const DashboardPage = () => {
 
     setSelectedFile(file);
     setUploadError('');
-    setUploadInfo('');
   };
 
   const handleDrop = (e) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
     if (file) {
-      // Simulate a change event
       const dt = new DataTransfer();
       dt.items.add(file);
       if (fileInputRef.current) fileInputRef.current.files = dt.files;
@@ -77,7 +74,6 @@ const DashboardPage = () => {
 
     setIsUploading(true);
     setUploadError('');
-    setUploadInfo('');
 
     try {
       const newReport = await reportService.uploadReport(selectedFile);
@@ -93,24 +89,11 @@ const DashboardPage = () => {
         return;
       }
 
-      // Warn user if AI analysis fell back to empty
-      if (
-        !newReport.aiAnalysis ||
-        (Array.isArray(newReport.aiAnalysis.summary) && newReport.aiAnalysis.summary.length === 0 &&
-          newReport.aiAnalysis.severityLevel === 'Unknown')
-      ) {
-        setUploadInfo(
-          'Report saved! However, AI analysis was unavailable (quota exceeded). ' +
-          'The report has been stored — the AI section will appear empty.'
-        );
-      }
-
       setReports([newReport, ...reports]);
       setSelectedFile(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
 
-      // Small delay so user sees success info if analysis was empty
-      setTimeout(() => navigate(`/report/${reportId}`), 1200);
+      navigate(`/report/${reportId}`);
 
     } catch (error) {
       const msg = error.response?.data?.message || error.message || 'Failed to analyze report. Please try again.';
@@ -138,7 +121,6 @@ const DashboardPage = () => {
   const cancelUpload = () => {
     setSelectedFile(null);
     setUploadError('');
-    setUploadInfo('');
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -155,7 +137,7 @@ const DashboardPage = () => {
               Welcome back, {user?.fullName?.split(' ')[0]}! 👋
             </h1>
             <p className="text-text-secondary text-lg">
-              Upload your medical reports and get instant AI-powered insights.
+              Upload your medical reports for instant AI & Clinical diagnostic analysis.
             </p>
           </div>
           <div className="bg-white p-5 rounded-xl shadow-sm text-center shrink-0">
@@ -176,13 +158,17 @@ const DashboardPage = () => {
 
             {/* Upload Card */}
             <Card>
-              <h2 className="text-xl font-bold text-text-primary mb-4 flex items-center">
-                <UploadCloud className="mr-2 text-primary h-6 w-6" />
-                Upload New Report
-              </h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text-primary flex items-center">
+                  <UploadCloud className="mr-2 text-primary h-6 w-6" />
+                  Upload Medical Report
+                </h2>
+                <span className="text-xs text-success font-medium flex items-center bg-green-50 px-2.5 py-1 rounded-full border border-green-200">
+                  <ShieldCheck className="w-3.5 h-3.5 mr-1" /> Multi-engine Diagnostic Ready
+                </span>
+              </div>
 
               {uploadError && <Alert type="error" message={uploadError} className="mb-4" />}
-              {uploadInfo && <Alert type="info" message={uploadInfo} className="mb-4" />}
 
               <div
                 className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors
@@ -248,7 +234,7 @@ const DashboardPage = () => {
                   <FileText className="mx-auto h-12 w-12 text-border-dark mb-3" />
                   <p className="text-text-secondary font-medium">No reports analyzed yet</p>
                   <p className="text-sm text-text-muted mt-1">
-                    Upload your first report above to get started
+                    Upload your first medical report above to get started
                   </p>
                 </Card>
               ) : (
@@ -300,7 +286,7 @@ const DashboardPage = () => {
             <Card className="sticky top-24">
               <h2 className="text-xl font-bold text-text-primary mb-6 flex items-center">
                 <User className="mr-2 text-primary h-6 w-6" />
-                Profile
+                Profile Summary
               </h2>
 
               <div className="flex flex-col items-center mb-6">

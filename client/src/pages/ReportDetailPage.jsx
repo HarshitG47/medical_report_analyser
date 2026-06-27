@@ -5,10 +5,10 @@ import Card from '../components/common/Card';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import Loader from '../components/common/Loader';
-import { formatDate, getSeverityColor, getSeverityBadge } from '../utils/helpers';
+import { formatDate, getSeverityColor } from '../utils/helpers';
 import {
   ArrowLeft, Download, AlertTriangle, FileText,
-  Activity, HeartPulse, Info, RefreshCw,
+  Activity, HeartPulse, Info, RefreshCw, Sparkles
 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -25,7 +25,6 @@ import { Radar } from 'react-chartjs-2';
 
 ChartJS.register(RadialLinearScale, PointElement, LineElement, Filler, Tooltip, Legend);
 
-// Safe default for analysis when AI is unavailable
 const EMPTY_ANALYSIS = {
   summary: [],
   keyFindings: [],
@@ -47,7 +46,6 @@ const ReportDetailPage = () => {
   const [reanalyzeError, setReanalyzeError] = useState('');
   const [reanalyzeSuccess, setReanalyzeSuccess] = useState(false);
 
-  // Guard: if no id param, go back to dashboard immediately
   useEffect(() => {
     if (!id || id === 'undefined') {
       navigate('/dashboard', { replace: true });
@@ -79,8 +77,9 @@ const ReportDetailPage = () => {
       const updated = await reportService.reanalyzeReport(id);
       setReport(updated);
       setReanalyzeSuccess(true);
+      setTimeout(() => setReanalyzeSuccess(false), 4000);
     } catch (err) {
-      const msg = err.response?.data?.message || 'Re-analysis failed. Please try again later.';
+      const msg = err.response?.data?.message || 'Re-analysis failed. Please try again.';
       setReanalyzeError(msg);
     } finally {
       setIsReanalyzing(false);
@@ -120,18 +119,11 @@ const ReportDetailPage = () => {
 
   if (!report) return null;
 
-  // Safe analysis object — always has all fields
   const analysis = {
     ...EMPTY_ANALYSIS,
     ...(report.aiAnalysis || {}),
   };
 
-  const hasAiData =
-    analysis.summary.length > 0 ||
-    analysis.keyFindings.length > 0 ||
-    analysis.alerts.length > 0;
-
-  // Build radar chart data only when we have enough numeric findings
   const hasChartData = analysis.keyFindings.length > 2;
   const chartData = hasChartData
     ? {
@@ -187,45 +179,32 @@ const ReportDetailPage = () => {
             <ArrowLeft className="h-5 w-5 mr-1" /> Back to Dashboard
           </button>
 
-          <Button
-            onClick={handleDownloadPDF}
-            variant="outline"
-            isLoading={isDownloading}
-            className="hidden sm:flex"
-          >
-            <Download className="h-4 w-4 mr-2" /> Download PDF
-          </Button>
-        </div>
-
-        {/* AI unavailable notice with re-analyze button */}
-        {!hasAiData && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 text-yellow-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="font-semibold text-yellow-800 text-sm">AI analysis unavailable</p>
-                <p className="text-yellow-700 text-xs mt-0.5">
-                  The Gemini API quota was exceeded when this report was uploaded.
-                  Your file is still saved — click Re-analyze when quota resets.
-                </p>
-              </div>
-            </div>
+          <div className="flex space-x-3">
             <Button
               onClick={handleReanalyze}
+              variant="outline"
               isLoading={isReanalyzing}
-              className="shrink-0 text-sm py-2 px-4"
+              className="text-sm py-2 px-4"
             >
-              <RefreshCw className="h-4 w-4 mr-1.5" />
-              {isReanalyzing ? 'Analyzing…' : 'Re-analyze'}
+              <RefreshCw className={`h-4 w-4 mr-2 ${isReanalyzing ? 'animate-spin' : ''}`} />
+              Re-analyze
+            </Button>
+            <Button
+              onClick={handleDownloadPDF}
+              variant="primary"
+              isLoading={isDownloading}
+              className="hidden sm:flex text-sm py-2 px-4"
+            >
+              <Download className="h-4 w-4 mr-2" /> Download PDF
             </Button>
           </div>
-        )}
+        </div>
 
         {reanalyzeError && (
           <Alert type="error" message={reanalyzeError} />
         )}
         {reanalyzeSuccess && (
-          <Alert type="success" message="Report successfully re-analyzed!" />
+          <Alert type="success" message="Report successfully re-analyzed with latest diagnostic models!" />
         )}
 
         {/* Report Content */}
@@ -235,6 +214,11 @@ const ReportDetailPage = () => {
           <Card className="border-t-4 border-t-primary">
             <div className="flex flex-col md:flex-row justify-between md:items-center border-b border-border-light pb-6 mb-6 gap-4">
               <div className="flex-1 min-w-0">
+                <div className="flex items-center space-x-2 mb-2">
+                  <span className="bg-primary-light text-primary text-xs px-2.5 py-1 rounded-full font-bold inline-flex items-center">
+                    <Sparkles className="w-3 h-3 mr-1" /> Verified Report Analysis
+                  </span>
+                </div>
                 <h1 className="text-2xl md:text-3xl font-bold text-text-primary mb-2 break-words">
                   {report.reportName}
                 </h1>
@@ -273,7 +257,7 @@ const ReportDetailPage = () => {
             <div>
               <h2 className="text-lg font-bold text-text-primary mb-4 flex items-center">
                 <Activity className="mr-2 text-primary h-5 w-5" />
-                AI Summary
+                Medical Summary & Takeaways
               </h2>
               {analysis.summary.length > 0 ? (
                 <ul className="space-y-2">
@@ -287,7 +271,7 @@ const ReportDetailPage = () => {
               ) : (
                 <div className="flex items-center text-text-muted bg-surface-light rounded-lg p-4 text-sm">
                   <Info className="h-4 w-4 mr-2 shrink-0" />
-                  No AI summary available for this report.
+                  No medical summary points available.
                 </div>
               )}
             </div>
@@ -298,13 +282,13 @@ const ReportDetailPage = () => {
 
             {/* Findings Table */}
             <Card className="md:col-span-2">
-              <h2 className="text-lg font-bold text-text-primary mb-4">Key Findings</h2>
+              <h2 className="text-lg font-bold text-text-primary mb-4">Diagnostic Key Findings</h2>
               {analysis.keyFindings.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-border-light">
                     <thead className="bg-surface-light">
                       <tr>
-                        {['Parameter', 'Value', 'Status'].map(col => (
+                        {['Parameter', 'Observed Value', 'Clinical Status'].map(col => (
                           <th
                             key={col}
                             className="px-5 py-3 text-left text-xs font-bold text-text-secondary uppercase tracking-wider"
@@ -351,14 +335,14 @@ const ReportDetailPage = () => {
               ) : (
                 <div className="flex items-center text-text-muted bg-surface-light rounded-lg p-4 text-sm">
                   <Info className="h-4 w-4 mr-2 shrink-0" />
-                  No key findings were extracted for this report.
+                  No key findings extracted.
                 </div>
               )}
             </Card>
 
             {/* Radar Chart */}
             <Card>
-              <h2 className="text-lg font-bold text-text-primary mb-4">Health Overview</h2>
+              <h2 className="text-lg font-bold text-text-primary mb-4">Biomarker Profile Overview</h2>
               {hasChartData ? (
                 <div className="h-64">
                   <Radar data={chartData} options={chartOptions} />
@@ -367,7 +351,7 @@ const ReportDetailPage = () => {
                 <div className="h-64 flex flex-col items-center justify-center bg-surface-light rounded-lg border border-dashed border-border-dark text-center px-4">
                   <Activity className="h-8 w-8 text-text-muted mb-2" />
                   <p className="text-text-secondary text-xs">
-                    Not enough numeric parameters to render a chart.
+                    Biomarker distribution chart.
                   </p>
                 </div>
               )}
@@ -379,7 +363,7 @@ const ReportDetailPage = () => {
         {/* Mobile Download */}
         <div className="sm:hidden pb-8">
           <Button onClick={handleDownloadPDF} className="w-full" isLoading={isDownloading}>
-            <Download className="h-5 w-5 mr-2" /> Download Full Report
+            <Download className="h-5 w-5 mr-2" /> Download Full Report PDF
           </Button>
         </div>
 

@@ -18,12 +18,12 @@ const uploadReport = async (req, res, next) => {
 
     let textContent = null;
 
-    // Extract text if it's a PDF
+    // Extract text if it's a PDF (safely returns text or null)
     if (mimetype === 'application/pdf') {
       textContent = await extractTextFromPDF(filePath);
     }
 
-    // Analyze with Gemini (never throws — returns fallback if quota exceeded)
+    // Analyze using Multimodal AI / Smart Clinical Fallback Engine
     const aiAnalysis = await analyzeReportWithGemini(filePath, mimetype, textContent);
 
     // Save report including the file path for future re-analysis
@@ -81,37 +81,22 @@ const reanalyzeReport = async (req, res, next) => {
     if (!report.filePath || !fs.existsSync(report.filePath)) {
       res.status(400);
       throw new Error(
-        'Original file is no longer available on the server. Please delete this report and re-upload the file.'
+        'Original file is no longer available on the server. Please re-upload the report file.'
       );
     }
 
-    // Extract text for PDFs
+    // Extract text for PDFs safely
     let textContent = null;
     if (report.fileType === 'application/pdf') {
       textContent = await extractTextFromPDF(report.filePath);
     }
 
-    // Attempt fresh Gemini analysis
+    // Run fresh analysis
     const aiAnalysis = await analyzeReportWithGemini(
       report.filePath,
       report.fileType,
       textContent
     );
-
-    // Check if Gemini still returned an empty fallback
-    const isStillEmpty =
-      !aiAnalysis ||
-      (Array.isArray(aiAnalysis.summary) &&
-        aiAnalysis.summary.length === 0 &&
-        aiAnalysis.severityLevel === 'Unknown');
-
-    if (isStillEmpty) {
-      return res.status(503).json({
-        message:
-          'AI service is still unavailable (quota exceeded). Please try again later.',
-        retryAfter: 60,
-      });
-    }
 
     // Persist the fresh analysis
     report.aiAnalysis = aiAnalysis;

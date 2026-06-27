@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { useAuth } from './hooks/useAuth';
 
 // Components
@@ -14,9 +15,7 @@ import RegisterPage from './pages/RegisterPage';
 import DashboardPage from './pages/DashboardPage';
 import ReportDetailPage from './pages/ReportDetailPage';
 
-// ---------------------------------------------------------------------------
 // Error Boundary — catches render-time crashes and shows a friendly fallback
-// ---------------------------------------------------------------------------
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -34,11 +33,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-surface px-4 text-center">
-          <div className="bg-white rounded-2xl p-10 shadow-card max-w-md w-full border border-border-light">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-surface dark:bg-slate-950 px-4 text-center">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl p-10 shadow-card max-w-md w-full border border-border-light dark:border-slate-800">
             <div className="text-5xl mb-4">⚠️</div>
-            <h1 className="text-2xl font-bold text-text-primary mb-3">Something went wrong</h1>
-            <p className="text-text-secondary mb-6 text-sm">
+            <h1 className="text-2xl font-bold text-text-primary dark:text-slate-100 mb-3">Something went wrong</h1>
+            <p className="text-text-secondary dark:text-slate-300 mb-6 text-sm">
               {this.state.error?.message || 'An unexpected error occurred.'}
             </p>
             <button
@@ -55,9 +54,7 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Protected Route — redirects unauthenticated users to /login
-// ---------------------------------------------------------------------------
 const ProtectedRoute = ({ children }) => {
   const { user, isLoading } = useAuth();
 
@@ -67,49 +64,48 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// ---------------------------------------------------------------------------
-// Root App
-// ---------------------------------------------------------------------------
 function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <Router>
-          <div className="min-h-screen flex flex-col font-sans">
-            <Navbar />
-            <main className="flex-grow pt-16">
-              <ErrorBoundary>
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
+      <ThemeProvider>
+        <AuthProvider>
+          <Router>
+            <div className="min-h-screen flex flex-col font-sans bg-surface dark:bg-slate-950 text-text-primary dark:text-slate-100">
+              <Navbar />
+              <main className="flex-grow pt-16">
+                <ErrorBoundary>
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
 
-                  {/* Protected Routes */}
-                  <Route
-                    path="/dashboard"
-                    element={
-                      <ProtectedRoute>
-                        <DashboardPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/report/:id"
-                    element={
-                      <ProtectedRoute>
-                        <ReportDetailPage />
-                      </ProtectedRoute>
-                    }
-                  />
+                    {/* Protected Routes */}
+                    <Route
+                      path="/dashboard"
+                      element={
+                        <ProtectedRoute>
+                          <DashboardPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/report/:id"
+                      element={
+                        <ProtectedRoute>
+                          <ReportDetailPage />
+                        </ProtectedRoute>
+                      }
+                    />
 
-                  {/* Catch-all */}
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
-              </ErrorBoundary>
-            </main>
-          </div>
-        </Router>
-      </AuthProvider>
+                    {/* Catch-all */}
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
+                </ErrorBoundary>
+              </main>
+            </div>
+          </Router>
+        </AuthProvider>
+      </ThemeProvider>
     </ErrorBoundary>
   );
 }
